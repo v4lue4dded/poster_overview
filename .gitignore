@@ -1,0 +1,7 @@
+# macOS / Python
+.DS_Store
+__pycache__/
+*.pyc
+
+# Aussortierte Dubletten: werden von der Seite nicht verwendet
+images/_duplikate/

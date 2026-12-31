@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plakat-Sammlung</title>
+<style>
+  :root {
+    --bg: #f4f2ec; --panel: #ffffff; --ink: #1c1f1c; --muted: #646b64; --line: #dcd9cf;
+    --accent: #0b6b3a; --accent-ink: #ffffff; --chip: #ebe8df; --shadow: 0 1px 3px rgba(0,0,0,.12);
+    --spd: #e3000f; --gruene: #1aa037; --linke: #be3075; --volt: #502379; --partei: #8a1c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151815; --panel: #1f2420; --ink: #ecefe9; --muted: #9aa39a; --line: #343b35;
+      --accent: #46c476; --accent-ink: #0d1a11; --chip: #2a302b; --shadow: 0 1px 3px rgba(0,0,0,.5);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--panel);
+    border-bottom: 1px solid var(--line); padding: 10px 16px; }
+  .top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  h1 { font-size: 18px; margin: 0 8px 0 0; letter-spacing: -.01em; }
+  #q { flex: 1 1 220px; min-width: 160px; padding: 7px 10px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--bg); }
+  select { padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .btn { padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  #count { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .filters { display: grid; gap: 6px; margin-top: 10px; }
+  .filters[hidden] { display: none; }
+  .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+  .group > span { width: 84px; flex: none; color: var(--muted); font-size: 12px;
+    text-transform: uppercase; letter-spacing: .05em; }
+  .chip { padding: 3px 10px; border-radius: 999px; border: 1px solid transparent;
+    background: var(--chip); cursor: pointer; font-size: 13px; user-select: none; }
+  .chip small { color: var(--muted); margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .chip[aria-pressed="true"] small { color: inherit; opacity: .8; }
+  .chip:focus-visible, .btn:focus-visible, .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #filterwrap { max-height: 34vh; overflow-y: auto; }
+  #filters { display: contents; }
+  #yearrow { order: 15; align-items: center; }
+  .dual { position: relative; flex: 1 1 260px; max-width: 560px; height: 72px; margin: 0 14px 0 10px; }
+  .dual .track, .dual .fill { position: absolute; top: 43px; height: 4px; border-radius: 2px; }
+  .dual .track { left: 0; right: 0; background: var(--line); }
+  .dual .fill { background: var(--accent); }
+  /* two range inputs stacked on one line; only the handles take pointer events */
+  .dual input[type=range] { position: absolute; left: -8px; top: 34px; width: calc(100% + 16px); height: 22px;
+    margin: 0; padding: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+  .dual input[type=range]::-webkit-slider-runnable-track { height: 22px; background: transparent; }
+  .dual input[type=range]::-moz-range-track { height: 22px; background: transparent; }
+  .dual input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; box-sizing: border-box;
+    width: 16px; height: 16px; margin-top: 3px; border-radius: 50%; background: var(--accent);
+    border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--accent); cursor: grab; }
+  .dual input[type=range]::-moz-range-thumb { pointer-events: auto; box-sizing: border-box;
+    width: 16px; height: 16px; border-radius: 50%; background: var(--accent);
+    border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--accent); cursor: grab; }
+  .dual input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent); }
+  .dual .ticks { position: absolute; left: 0; right: 0; top: 56px; height: 14px; }
+  /* poster count per year, drawn above the slider line */
+  .dual .hist { position: absolute; left: 0; right: 0; top: 0; height: 32px; }
+  .dual .hist i { position: absolute; bottom: 0; transform: translateX(-50%); background: var(--accent);
+    border-radius: 1px 1px 0 0; min-width: 2px; }
+  .dual .hist i.off { background: var(--muted); opacity: .4; }
+  .dual .hist i:hover { opacity: .7; }
+  .dual .ticks span { position: absolute; transform: translateX(-50%); font-size: 11px; color: var(--muted);
+    font-variant-numeric: tabular-nums; }
+  .dual .ticks span::before { content: ""; position: absolute; left: 50%; top: -7px; width: 1px; height: 5px; background: var(--line); }
+  #yearlabel { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 96px; }
+  #yearrow .chip { margin-left: 4px; }
+
+  main { padding: 16px; }
+  #grid { columns: 220px; column-gap: 14px; }
+  body[data-size="s"] #grid { columns: 150px; }
+  body[data-size="l"] #grid { columns: 320px; }
+  .card { break-inside: avoid; margin: 0 0 14px; background: var(--panel); border-radius: 10px;
+    overflow: hidden; box-shadow: var(--shadow); cursor: zoom-in; position: relative; display: block;
+    width: 100%; padding: 0; border: 0; text-align: left; }
+  .card img { display: block; width: 100%; height: auto; background: var(--chip); }
+  .card .cap { padding: 8px 10px 10px; }
+  .card .slogan { font-weight: 600; font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical; overflow: hidden; }
+  .card .meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: baseline; }
+  .igline { font-size: 12px; margin-top: 3px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .igline.up { color: var(--accent); font-weight: 600; }
+  .igline.down { color: #b4532a; }
+  .star { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border-radius: 50%;
+    border: 0; background: rgba(0,0,0,.45); color: #fff; font-size: 16px; line-height: 30px;
+    text-align: center; cursor: pointer; opacity: 0; transition: opacity .12s; }
+  .card:hover .star, .star.on, .star:focus-visible { opacity: 1; }
+  .star.on { background: #f2b90c; color: #1c1f1c; }
+  #empty { text-align: center; color: var(--muted); padding: 60px 16px; }
+  #more { display: block; margin: 10px auto 40px; }
+
+  dialog { border: 0; padding: 0; width: min(1200px, 96vw); height: min(92vh, 900px);
+    background: var(--panel); color: var(--ink); border-radius: 12px; overflow: hidden; }
+  dialog::backdrop { background: rgba(0,0,0,.72); }
+  .lb { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: 100%; }
+  .lb .pic { background: #111; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  .lb .pic img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .lb aside { padding: 18px; overflow: auto; border-left: 1px solid var(--line); }
+  .lb h2 { font-size: 19px; line-height: 1.25; margin: 0 0 10px; white-space: pre-line; }
+  .lb dl { margin: 12px 0; display: grid; grid-template-columns: 92px 1fr; gap: 5px 10px; font-size: 13.5px; }
+  .lb dt { color: var(--muted); }
+  .lb dd { margin: 0; overflow-wrap: anywhere; }
+  .lb p { margin: 10px 0; }
+  .lb a { color: var(--accent); }
+  .lb .nav { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .tags { display: flex; gap: 5px; flex-wrap: wrap; }
+  .tag { background: var(--chip); border-radius: 999px; padding: 1px 9px; font-size: 12.5px; }
+  @media (max-width: 760px) {
+    .lb { grid-template-columns: 1fr; grid-template-rows: 55% 45%; }
+    .lb aside { border-left: 0; border-top: 1px solid var(--line); }
+    .group > span { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Plakat-Sammlung</h1>
+    <input id="q" type="search" placeholder="Slogan, Beschreibung, Wahl, Ort … durchsuchen" aria-label="Suche">
+    <select id="sort" aria-label="Sortierung">
+      <option value="year-desc">Neueste zuerst</option>
+      <option value="year-asc">Älteste zuerst</option>
+      <option value="party">Nach Partei</option>
+      <option value="ig-perf">Instagram: Likes im Vergleich zum Kanal</option>
+      <option value="ig-rate">Instagram: Likes pro Follower</option>
+      <option value="ig-likes">Instagram: meiste Likes</option>
+      <option value="random">Zufällig</option>
+    </select>
+    <select id="size" aria-label="Kachelgröße">
+      <option value="s">Klein</option>
+      <option value="m">Mittel</option>
+      <option value="l">Groß</option>
+    </select>
+    <button class="btn" id="toggle" type="button" aria-expanded="true">Filter ausblenden</button>
+    <button class="btn primary" id="reset" type="button">Zurücksetzen</button>
+    <span id="count" aria-live="polite"></span>
+  </div>
+  <div class="filters" id="filterwrap">
+    <div id="filters"></div>
+    <div class="group" id="yearrow">
+      <span>Jahre</span>
+      <div class="dual">
+        <div class="hist" id="yhist" role="img" aria-label="Anzahl der Plakate pro Jahr"></div>
+        <div class="track"></div>
+        <div class="fill" id="yfill"></div>
+        <input type="range" id="y0" step="1" aria-label="Von Jahr">
+        <input type="range" id="y1" step="1" aria-label="Bis Jahr">
+        <div class="ticks" id="yticks"></div>
+      </div>
+      <b id="yearlabel"></b>
+      <button class="chip" type="button" id="yall">alle Jahre</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="grid"></div>
+  <p id="empty" hidden>Keine Plakate passen zu diesen Filtern. <button class="btn" type="button" id="reset2">Filter zurücksetzen</button></p>
+  <button class="btn" id="more" type="button" hidden>Mehr laden</button>
+</main>
+
+<dialog id="lb" aria-label="Plakat-Details">
+  <div class="lb">
+    <div class="pic"><img id="lb-img" alt=""></div>
+    <aside>
+      <h2 id="lb-slogan"></h2>
+      <div class="tags" id="lb-tags"></div>
+      <p id="lb-desc"></p>
+      <dl id="lb-dl"></dl>
+      <div class="nav">
+        <button class="btn" type="button" id="lb-prev">← Zurück</button>
+        <button class="btn" type="button" id="lb-next">Weiter →</button>
+        <button class="btn" type="button" id="lb-star"></button>
+        <button class="btn" type="button" id="lb-close">Schließen</button>
+      </div>
+    </aside>
+  </div>
+</dialog>
+
+<script src="vendor/crossfilter.min.js"></script>
+<script src="data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'plakat-sammlung-v1';
+  var PAGE = 120;
+  var ALL = Array.isArray(window.POSTERS) ? window.POSTERS : [];
+
+  var PARTY_COLOR = { 'SPD': 'var(--spd)', 'Grüne': 'var(--gruene)', 'Linke': 'var(--linke)',
+                      'Volt': 'var(--volt)', 'Die PARTEI': 'var(--partei)' };
+  var THEME_LABEL = { klima: 'Klima', miete: 'Miete & Lebenshaltung', demokratie: 'Demokratie',
+                      soziales: 'Soziales Miteinander', sonstiges: 'Sonstiges' };
+  var LEVEL_LABEL = { Landtag: 'Landtagswahl', Bundestag: 'Bundestagswahl', Kommunal: 'Kommunalwahl',
+                      Europa: 'Europawahl', Sonstige: 'Sonstige' };
+
+  function isNRW(p) {
+    return /nordrhein|nrw|köln|koeln|cologne|düsseldorf|ruhr|dortmund|\bessen\b|bonn|münster|aachen|bielefeld|duisburg|wuppertal|bochum/i
+      .test([p.region, p.election, p.party_detail].join(' '));
+  }
+
+  // Filter groups: key, label, value getter (array), fixed order (optional), display label.
+  var GROUPS = [
+    { key: 'themes', label: 'Thema', get: function (p) { return p.themes; },
+      order: ['klima', 'miete', 'demokratie', 'soziales', 'sonstiges'], show: function (v) { return THEME_LABEL[v] || v; } },
+    { key: 'party', label: 'Partei', get: function (p) { return [p.party]; },
+      order: ['Grüne', 'SPD', 'Linke', 'Volt', 'Die PARTEI'] },
+    { key: 'level', label: 'Wahl', get: function (p) { return [p.level]; },
+      order: ['Landtag', 'Bundestag', 'Kommunal', 'Europa', 'Sonstige'], show: function (v) { return LEVEL_LABEL[v] || v; } },
+    { key: 'place', label: 'Ort', get: function (p) { return isNRW(p) ? ['NRW / Köln'] : ['übriges Deutschland']; },
+      order: ['NRW / Köln', 'übriges Deutschland'] },
+    { key: 'source', label: 'Quelle', get: function (p) { return [p.source_name || 'unbekannt']; } },
+    { key: 'igperf', label: 'Instagram', get: function (p) { return [igClass(p)]; },
+      order: ['stark (ab 1,5× Kanal-Median)', 'normal', 'schwach (unter 0,67×)', 'ohne Like-Zahl', 'kein Instagram-Beitrag'] },
+    { key: 'fav', label: 'Auswahl', get: function (p) { return state.favs[p.id] ? ['★ Favoriten'] : []; },
+      order: ['★ Favoriten'], dynamic: true }
+  ];
+
+  function defaults() {
+    var s = { q: '', sort: 'year-desc', size: 'm', open: true, sel: {}, favs: {}, seed: 1, year: null };
+    GROUPS.forEach(function (g) { s.sel[g.key] = []; });
+    return s;
+  }
+  function load() {
+    var s = defaults();
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (raw && typeof raw === 'object') {
+        if (typeof raw.q === 'string') s.q = raw.q;
+        if (typeof raw.sort === 'string') s.sort = raw.sort;
+        if (typeof raw.size === 'string') s.size = raw.size;
+        if (typeof raw.open === 'boolean') s.open = raw.open;
+        if (typeof raw.seed === 'number') s.seed = raw.seed;
+        if (raw.favs && typeof raw.favs === 'object') s.favs = raw.favs;
+        if (Array.isArray(raw.year) && raw.year.length === 2 &&
+            typeof raw.year[0] === 'number' && typeof raw.year[1] === 'number') s.year = raw.year;
+        GROUPS.forEach(function (g) {
+          if (raw.sel && Array.isArray(raw.sel[g.key])) s.sel[g.key] = raw.sel[g.key].map(String);
+        });
+      }
+    } catch (e) { /* storage unavailable or corrupt: start fresh */ }
+    return s;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  var state = load();
+  var shown = [];
+  var limit = PAGE;
+  var current = -1;
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function safeUrl(u) { return typeof u === 'string' && /^https?:\/\//i.test(u) ? u : null; }
+
+  function haystack(p) {
+    if (!p._h) {
+      p._h = [p.slogan, p.description, p.election, p.region, p.party, p.party_detail, p.creator,
+              p.source_name, p.year, p.ig ? '@' + p.ig.account : '', p.themes.map(function (t) { return THEME_LABEL[t]; }).join(' ')]
+        .join(' ').toLowerCase();
+    }
+    return p._h;
+  }
+  // ---- crossfilter: one dimension per filter, groups give the facet counts ----
+  var cf = crossfilter(ALL);
+  var BY_ID = {};
+  ALL.forEach(function (p) { BY_ID[p.id] = p; });
+  var years = ALL.map(function (p) { return p.year; }).filter(Boolean);
+  var YMIN = years.length ? Math.min.apply(null, years) : 1900;
+  var YMAX = years.length ? Math.max.apply(null, years) : 2030;
+  GROUPS.forEach(function (g) {
+    if (g.key === 'fav') return;
+    g.dim = cf.dimension(function (p) { return g.get(p); }, true); // array dimension
+    g.grp = g.dim.group();
+  });
+  var favDim = cf.dimension(function (p) { return p.id; });
+  var favGroup = favDim.group();
+  var searchDim = cf.dimension(function (p) { return p.id; });
+  var yearDim = cf.dimension(function (p) { return p.year || 0; });
+  var yearGroup = yearDim.group(); // counts follow all other filters, not the year range itself
+  var yearBars = {};
+
+  function yearRange() {
+    var a = state.year ? Math.max(YMIN, Math.min(YMAX, state.year[0])) : YMIN;
+    var b = state.year ? Math.max(YMIN, Math.min(YMAX, state.year[1])) : YMAX;
+    return a <= b ? [a, b] : [b, a];
+  }
+  function applyFilters() {
+    GROUPS.forEach(function (g) {
+      var sel = state.sel[g.key];
+      if (g.key === 'fav') {
+        if (sel.length) favDim.filterFunction(function (id) { return !!state.favs[id]; });
+        else favDim.filterAll();
+      } else if (sel.length) {
+        g.dim.filterFunction(function (v) { return sel.indexOf(v) >= 0; });
+      } else g.dim.filterAll();
+    });
+    var words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length) {
+      searchDim.filterFunction(function (id) {
+        var h = haystack(BY_ID[id]);
+        for (var i = 0; i < words.length; i++) if (h.indexOf(words[i]) < 0) return false;
+        return true;
+      });
+    } else searchDim.filterAll();
+    var yr = yearRange();
+    if (yr[0] > YMIN || yr[1] < YMAX) {
+      // a restricted range hides posters without a known year (stored as 0)
+      yearDim.filterFunction(function (y) { return y >= yr[0] && y <= yr[1]; });
+    } else yearDim.filterAll();
+  }
+  function rnd(id) { // stable pseudo-random order per seed
+    var h = state.seed;
+    for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+    return h;
+  }
+  // Instagram: likes relative to the channel's own median show how a poster did for its channel size
+  function igClass(p) {
+    if (!p.ig) return 'kein Instagram-Beitrag';
+    if (p.ig.perf == null) return 'ohne Like-Zahl';
+    if (p.ig.perf >= 1.5) return 'stark (ab 1,5× Kanal-Median)';
+    if (p.ig.perf < 0.67) return 'schwach (unter 0,67×)';
+    return 'normal';
+  }
+  function num(n) { return n == null ? '–' : Number(n).toLocaleString('de-DE'); }
+  function times(x) { return x == null ? '–' : x.toLocaleString('de-DE', { maximumFractionDigits: x < 10 ? 1 : 0 }) + '×'; }
+  function igValue(p, s) {
+    if (!p.ig) return -1;
+    var v = s === 'ig-perf' ? p.ig.perf : s === 'ig-rate' ? p.ig.rate : p.ig.likes;
+    return v == null ? -0.5 : v;
+  }
+  function sorted(list) {
+    var s = state.sort, arr = list.slice();
+    arr.sort(function (a, b) {
+      if (s === 'random') return rnd(a.id) - rnd(b.id);
+      if (s === 'party') return a.party.localeCompare(b.party, 'de') || (b.year || 0) - (a.year || 0);
+      if (s.indexOf('ig-') === 0) return igValue(b, s) - igValue(a, s) || a.id.localeCompare(b.id);
+      var d = (a.year || 0) - (b.year || 0);
+      return (s === 'year-asc' ? d : -d) || a.id.localeCompare(b.id);
+    });
+    return arr;
+  }
+
+  function renderFilters() {
+    var box = $('filters');
+    box.textContent = '';
+    GROUPS.forEach(function (g, gi) {
+      // a crossfilter group ignores the filter on its own dimension, so each chip
+      // shows how many posters it would match given all the other filters
+      var counts = {};
+      if (g.key === 'fav') {
+        var n = 0;
+        favGroup.all().forEach(function (kv) { if (kv.value && state.favs[kv.key]) n++; });
+        counts['★ Favoriten'] = n;
+      } else {
+        g.grp.all().forEach(function (kv) { counts[kv.key] = kv.value; });
+      }
+      var values = Object.keys(counts);
+      values.sort(function (a, b) {
+        if (g.order) {
+          var ia = g.order.indexOf(a), ib = g.order.indexOf(b);
+          return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+        }
+        return a.localeCompare(b, 'de', { numeric: true });
+      });
+      if (!values.length) return;
+      var row = el('div', 'group');
+      row.style.order = String(gi * 10);
+      row.appendChild(el('span', null, g.label));
+      values.forEach(function (v) {
+        var on = state.sel[g.key].indexOf(v) >= 0;
+        var chip = el('button', 'chip', g.show ? g.show(v) : v);
+        chip.type = 'button';
+        chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+        chip.appendChild(el('small', null, String(counts[v])));
+        chip.addEventListener('click', function () {
+          var sel = state.sel[g.key], i = sel.indexOf(v);
+          if (i >= 0) sel.splice(i, 1); else sel.push(v);
+          update(true);
+        });
+        row.appendChild(chip);
+      });
+      box.appendChild(row);
+    });
+  }
+
+  function starButton(p) {
+    var b = el('span', 'star' + (state.favs[p.id] ? ' on' : ''), '★');
+    b.setAttribute('role', 'button');
+    b.setAttribute('tabindex', '0');
+    b.setAttribute('aria-label', 'Favorit');
+    function toggle(ev) {
+      ev.stopPropagation(); ev.preventDefault();
+      toggleFav(p);
+    }
+    b.addEventListener('click', toggle);
+    b.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') toggle(ev); });
+    return b;
+  }
+  function toggleFav(p) {
+    if (state.favs[p.id]) delete state.favs[p.id]; else state.favs[p.id] = 1;
+    update(false);
+    if ($('lb').open) fillLightbox();
+  }
+
+  function card(p, index) {
+    var c = el('button', 'card');
+    c.type = 'button';
+    var img = el('img');
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.src = p.thumb || p.file;
+    img.alt = p.slogan || (p.party + ' ' + (p.year || ''));
+    if (p.w && p.h) { img.width = p.w; img.height = p.h; }
+    img.addEventListener('error', function () { if (img.src.indexOf(p.file) < 0) img.src = p.file; });
+    c.appendChild(img);
+    var cap = el('div', 'cap');
+    cap.appendChild(el('div', 'slogan', p.slogan || '(ohne Slogan)'));
+    var meta = el('div', 'meta');
+    var dot = el('span', 'dot');
+    dot.style.background = PARTY_COLOR[p.party] || 'var(--muted)';
+    meta.appendChild(dot);
+    meta.appendChild(document.createTextNode(
+      [p.party, (p.year || '?') + (p.year_uncertain ? ' (ca.)' : ''), p.election || LEVEL_LABEL[p.level]].filter(Boolean).join(' · ')));
+    cap.appendChild(meta);
+    if (p.ig) {
+      var cls = igClass(p);
+      var ig = el('div', 'igline' + (cls.indexOf('stark') === 0 ? ' up' : cls.indexOf('schwach') === 0 ? ' down' : ''),
+        '♥ ' + num(p.ig.likes) + (p.ig.perf != null ? ' · ' + times(p.ig.perf) + ' Kanal-Median' : '') + ' · @' + (p.ig.account || '?'));
+      cap.appendChild(ig);
+    }
+    c.appendChild(cap);
+    c.appendChild(starButton(p));
+    c.addEventListener('click', function () { openLightbox(index); });
+    return c;
+  }
+
+  function renderGrid() {
+    var grid = $('grid');
+    grid.textContent = '';
+    var frag = document.createDocumentFragment();
+    shown.slice(0, limit).forEach(function (p, i) { frag.appendChild(card(p, i)); });
+    grid.appendChild(frag);
+    $('empty').hidden = shown.length > 0;
+    $('more').hidden = shown.length <= limit;
+    $('more').textContent = 'Mehr laden (' + Math.max(0, shown.length - limit) + ' weitere)';
+    $('count').textContent = shown.length + ' von ' + ALL.length + ' Plakaten';
+  }
+
+  function update(resetLimit) {
+    if (resetLimit) limit = PAGE;
+    applyFilters();
+    shown = sorted(cf.allFiltered());
+    var yr = yearRange();
+    $('y0').min = $('y1').min = YMIN;
+    $('y0').max = $('y1').max = YMAX;
+    $('y0').value = yr[0];
+    $('y1').value = yr[1];
+    $('yearlabel').textContent = yr[0] + ' – ' + yr[1];
+    var span = Math.max(1, YMAX - YMIN);
+    function pct(y) { return (y - YMIN) / span * 100; }
+    $('yfill').style.left = pct(yr[0]) + '%';
+    $('yfill').style.width = (pct(yr[1]) - pct(yr[0])) + '%';
+    // when both handles sit at the right end, keep the "from" handle on top so it can be dragged back
+    $('y0').style.zIndex = yr[0] >= YMAX ? 2 : 1;
+    $('y1').style.zIndex = yr[0] >= YMAX ? 1 : 2;
+    if (!$('yticks').childNodes.length) {
+      var marks = [YMIN];
+      var stepY = span > 60 ? 20 : 10;
+      for (var d = Math.ceil((YMIN + 1) / stepY) * stepY; d < YMAX; d += stepY) {
+        if (d - YMIN > span * 0.07 && YMAX - d > span * 0.07) marks.push(d);
+      }
+      if (YMAX > YMIN) marks.push(YMAX);
+      marks.forEach(function (y) {
+        var tk = el('span', null, String(y));
+        tk.style.left = pct(y) + '%';
+        $('yticks').appendChild(tk);
+      });
+    }
+    // histogram: one bar per year; square-root height so that small years stay visible
+    if (!$('yhist').childNodes.length) {
+      for (var y = YMIN; y <= YMAX; y++) {
+        var bar = document.createElement('i');
+        bar.style.left = pct(y) + '%';
+        bar.style.width = 'calc(' + (100 / span) + '% - 1px)';
+        $('yhist').appendChild(bar);
+        yearBars[y] = bar;
+      }
+    }
+    var ycount = {}, ymaxc = 1;
+    yearGroup.all().forEach(function (kv) {
+      if (kv.key) { ycount[kv.key] = kv.value; if (kv.value > ymaxc) ymaxc = kv.value; }
+    });
+    for (var yy = YMIN; yy <= YMAX; yy++) {
+      var n = ycount[yy] || 0;
+      yearBars[yy].style.height = n ? Math.max(2, Math.round(Math.sqrt(n / ymaxc) * 32)) + 'px' : '0';
+      yearBars[yy].className = yy < yr[0] || yy > yr[1] ? 'off' : '';
+      yearBars[yy].title = yy + ': ' + n + (n === 1 ? ' Plakat' : ' Plakate');
+    }
+    $('yall').setAttribute('aria-pressed', yr[0] === YMIN && yr[1] === YMAX ? 'true' : 'false');
+    document.body.dataset.size = state.size;
+    $('q').value = state.q;
+    $('sort').value = state.sort;
+    $('size').value = state.size;
+    $('filterwrap').hidden = !state.open;
+    $('toggle').textContent = state.open ? 'Filter ausblenden' : 'Filter einblenden';
+    $('toggle').setAttribute('aria-expanded', state.open ? 'true' : 'false');
+    renderFilters();
+    renderGrid();
+    save();
+  }
+
+  function row(dl, label, value, url) {
+    if (value == null || value === '') return;
+    dl.appendChild(el('dt', null, label));
+    var dd = el('dd');
+    var href = safeUrl(url);
+    if (href) {
+      var a = el('a', null, String(value));
+      a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      dd.appendChild(a);
+    } else dd.textContent = String(value);
+    dl.appendChild(dd);
+  }
+  function fillLightbox() {
+    var p = shown[current];
+    if (!p) return;
+    $('lb-img').src = p.file;
+    $('lb-img').alt = p.slogan || '';
+    $('lb-slogan').textContent = p.slogan || '(ohne Slogan)';
+    var tags = $('lb-tags');
+    tags.textContent = '';
+    p.themes.forEach(function (t) { tags.appendChild(el('span', 'tag', THEME_LABEL[t] || t)); });
+    $('lb-desc').textContent = p.description || '';
+    var dl = $('lb-dl');
+    dl.textContent = '';
+    row(dl, 'Partei', p.party_detail && p.party_detail !== p.party ? p.party + ' (' + p.party_detail + ')' : p.party);
+    row(dl, 'Jahr', p.year ? p.year + (p.year_uncertain ? ' (ungefähr)' : '') : 'unbekannt');
+    row(dl, 'Wahl', p.election || LEVEL_LABEL[p.level]);
+    row(dl, 'Region', p.region);
+    row(dl, 'Gestaltung', p.creator);
+    row(dl, 'Quelle', p.source_name || 'Quelle öffnen', p.source_page_url);
+    row(dl, 'Bilddatei', 'Original-URL', p.image_url);
+    (p.also_at || []).forEach(function (u) { row(dl, 'Auch bei', u, u); });
+    if (p.ig) {
+      var g = p.ig;
+      row(dl, 'Kanal', '@' + (g.account || '?') + ' (' + num(g.followers) + ' Follower)');
+      row(dl, 'Gepostet', g.date ? g.date.split('-').reverse().join('.') : null);
+      row(dl, 'Likes', num(g.likes) + (g.rounded ? ' (gerundet)' : ''));
+      row(dl, 'Kommentare', g.comments == null ? null : num(g.comments));
+      row(dl, 'Kanal-Median', g.median == null ? null : num(g.median) + ' Likes pro Beitrag');
+      row(dl, 'Leistung', g.perf == null ? null : times(g.perf) + ' des Kanal-Medians – ' + igClass(p).split(' (')[0]);
+      row(dl, 'Likes/Follower', g.rate == null ? null : (g.rate * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %');
+      row(dl, 'Slides', g.slides > 1 ? g.slides + ' (gezeigt: erstes Bild)' : null);
+    }
+    row(dl, 'Rechte', p.rights);
+    row(dl, 'Datei', p.file);
+    $('lb-star').textContent = state.favs[p.id] ? '★ Favorit entfernen' : '☆ Als Favorit merken';
+    $('lb-prev').disabled = current <= 0;
+    $('lb-next').disabled = current >= shown.length - 1;
+  }
+  function openLightbox(i) {
+    current = i;
+    fillLightbox();
+    if (!$('lb').open) $('lb').showModal();
+  }
+  function step(d) {
+    var n = current + d;
+    if (n < 0 || n >= shown.length) return;
+    current = n;
+    if (n >= limit) { limit += PAGE; renderGrid(); }
+    fillLightbox();
+  }
+
+  function reset() {
+    var favs = state.favs;
+    state = defaults();
+    state.favs = favs; // favourites are a working selection, not a filter: keep them
+    update(true);
+    window.scrollTo(0, 0);
+  }
+
+  var t;
+  $('q').addEventListener('input', function (e) {
+    state.q = e.target.value;
+    clearTimeout(t);
+    t = setTimeout(function () { update(true); }, 120);
+  });
+  $('sort').addEventListener('change', function (e) {
+    state.sort = e.target.value;
+    if (state.sort === 'random') state.seed = Math.floor(Math.random() * 1e9);
+    update(true);
+  });
+  function onYear(e) {
+    var a = +$('y0').value, b = +$('y1').value;
+    if (a > b) { if (e.target.id === 'y0') b = a; else a = b; } // the moved handle pushes the other
+    state.year = (a === YMIN && b === YMAX) ? null : [a, b];
+    update(true);
+  }
+  $('y0').addEventListener('input', onYear);
+  $('y1').addEventListener('input', onYear);
+  $('yall').addEventListener('click', function () { state.year = null; update(true); });
+  $('size').addEventListener('change', function (e) { state.size = e.target.value; update(false); });
+  $('toggle').addEventListener('click', function () { state.open = !state.open; update(false); });
+  $('reset').addEventListener('click', reset);
+  $('reset2').addEventListener('click', reset);
+  $('more').addEventListener('click', function () { limit += PAGE; renderGrid(); });
+  $('lb-prev').addEventListener('click', function () { step(-1); });
+  $('lb-next').addEventListener('click', function () { step(1); });
+  $('lb-close').addEventListener('click', function () { $('lb').close(); });
+  $('lb-star').addEventListener('click', function () { if (shown[current]) toggleFav(shown[current]); });
+  $('lb').addEventListener('click', function (e) { if (e.target === $('lb')) $('lb').close(); });
+  document.addEventListener('keydown', function (e) {
+    if (!$('lb').open) return;
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
+  });
+
+  if (!ALL.length) {
+    $('empty').hidden = false;
+    $('empty').textContent = 'Keine Daten gefunden. Bitte zuerst „python3 build.py“ ausführen, damit data.js erzeugt wird.';
+    $('count').textContent = '0 Plakate';
+  } else {
+    update(true);
+  }
+})();
+</script>
+</body>
+</html>
